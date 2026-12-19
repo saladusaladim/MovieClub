@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { MongoClient, type Collection } from "mongodb";
 import { seedMovies } from "./seed";
-import type { Movie } from "./types";
+import type { Movie, NewMovieInput } from "./types";
 
 export type StorageMode = "atlas" | "local";
 
@@ -22,6 +22,18 @@ const globalStore = globalThis as StoreGlobal;
 
 let memory: Movie[] | null = null;
 let localQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Entries saved before series support have no kind (they are films) and no season
+ * fields. Fill those in so the rest of the app can rely on them.
+ */
+function normalizeMovie(movie: Movie): Movie {
+  const kind = movie.kind === "series" ? "series" : "movie";
+  const seasonCount = typeof movie.seasonCount === "number" && movie.seasonCount > 0 ? movie.seasonCount : null;
+  const episodeCount = typeof movie.episodeCount === "number" && movie.episodeCount > 0 ? movie.episodeCount : null;
+  const seasonsWatched = typeof movie.seasonsWatched === "number" ? movie.seasonsWatched : 0;
+  return { ...movie, kind, seasonCount, episodeCount, seasonsWatched };
+}
 
 /** The local fallback is a single JSON file, so read-modify-write it one task at a time. */
 function withLocalLock<T>(task: () => Promise<T>): Promise<T> {
@@ -75,7 +87,7 @@ async function readLocal(): Promise<Movie[]> {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      memory = parsed as Movie[];
+      memory = (parsed as Movie[]).map(normalizeMovie);
       return memory;
     }
   } catch {
@@ -110,7 +122,7 @@ export async function loadShelf(): Promise<Shelf> {
         .find({}, { projection: { _id: 0 } })
         .sort({ createdAt: 1 })
         .toArray();
-      return { movies, storage: "atlas" };
+      return { movies: movies.map(normalizeMovie), storage: "atlas" };
     }
   } catch (error) {
     console.error("[movieclub] shared shelf unavailable, falling back to local storage", error);
@@ -119,12 +131,11 @@ export async function loadShelf(): Promise<Shelf> {
   return { movies: await readLocal(), storage: "local" };
 }
 
-export async function addMovie(
-  input: Omit<Movie, "id" | "createdAt" | "watched" | "watchedAt">,
-): Promise<Movie> {
+export async function addMovie(input: NewMovieInput): Promise<Movie> {
   const movie: Movie = {
     ...input,
     id: crypto.randomUUID(),
+    seasonsWatched: 0,
     watched: false,
     watchedAt: null,
     createdAt: new Date().toISOString(),
@@ -148,6 +159,24 @@ export async function addMovie(
   });
 }
 
+export async function findMovie(id: string): Promise<Movie | null> {
+  try {
+    const coll = await moviesCollection();
+    if (coll) {
+      const doc = await coll.findOne({ id }, { projection: { _id: 0 } });
+      return doc ? normalizeMovie(doc as unknown as Movie) : null;
+    }
+  } catch (error) {
+    console.error("[movieclub] could not look up the title on the shared shelf", error);
+  }
+
+  return withLocalLock(async () => {
+    const local = await readLocal();
+    const found = local.find((movie) => movie.id === id);
+    return found ? normalizeMovie(found) : null;
+  });
+}
+
 export async function updateMovie(id: string, patch: Partial<Movie>): Promise<Movie | null> {
   const clean = { ...patch };
   delete clean.id;
@@ -161,7 +190,7 @@ export async function updateMovie(id: string, patch: Partial<Movie>): Promise<Mo
         { $set: clean },
         { returnDocument: "after", projection: { _id: 0 } },
       );
-      return (updated as unknown as Movie | null) ?? null;
+      return updated ? normalizeMovie(updated as unknown as Movie) : null;
     }
   } catch (error) {
     console.error("[movieclub] could not update the film on the shared shelf", error);
@@ -176,6 +205,41 @@ export async function updateMovie(id: string, patch: Partial<Movie>): Promise<Mo
     await writeLocal();
     return next;
   });
+}
+
+/**
+ * Marks a title watched or not. A series with a known season count is only watched
+ * when every season is watched, so toggling it fills or clears all seasons.
+ */
+export async function setWatched(id: string, watched: boolean): Promise<Movie | null> {
+  const movie = await findMovie(id);
+  if (!movie) return null;
+
+  const patch: Partial<Movie> = {
+    watched,
+    watchedAt: watched ? new Date().toISOString() : null,
+  };
+  if (movie.kind === "series" && movie.seasonCount) {
+    patch.seasonsWatched = watched ? movie.seasonCount : 0;
+  }
+  return updateMovie(id, patch);
+}
+
+/** Moves a series to a new season count; the whole show counts as watched at the end. */
+export async function setSeasonsWatched(id: string, seasonsWatched: number): Promise<Movie | null> {
+  const movie = await findMovie(id);
+  if (!movie || movie.kind !== "series" || !movie.seasonCount) return null;
+
+  const total = movie.seasonCount;
+  const next = Math.max(0, Math.min(total, Math.trunc(seasonsWatched)));
+  const watched = next >= total;
+  const watchedAt = watched
+    ? movie.watched && movie.watchedAt
+      ? movie.watchedAt
+      : new Date().toISOString()
+    : null;
+
+  return updateMovie(id, { seasonsWatched: next, watched, watchedAt });
 }
 
 export async function deleteMovie(id: string): Promise<boolean> {

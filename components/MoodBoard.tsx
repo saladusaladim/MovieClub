@@ -98,7 +98,7 @@ export function MoodBoard({ stats }: { stats: ClubStats }) {
           closer to bliss.{" "}
           {stats.picks === 0
             ? "Malu hasn't picked anything yet, so nobody can be disappointed."
-            : `${stats.watchedPicks} of ${stats.picks} of Malu's films watched.`}
+            : `${stats.watchedPicks} of ${stats.picks} of Malu's picks watched.`}
         </p>
       </div>
 
@@ -154,7 +154,7 @@ export function MoodBoard({ stats }: { stats: ClubStats }) {
         <div className="celebrate">
           <HeartIcon />
           <span>
-            <strong>The house is officially happy.</strong> Every one of Malu&rsquo;s films has been watched.
+            <strong>The house is officially happy.</strong> Every one of Malu&rsquo;s picks has been watched.
             Bongo is airborne, Freud is on your chest, and the kettle is already on.
           </span>
         </div>

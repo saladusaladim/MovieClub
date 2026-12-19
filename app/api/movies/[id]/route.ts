@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { deleteMovie, updateMovie } from "@/lib/store";
+import { deleteMovie, setSeasonsWatched, setWatched, updateMovie } from "@/lib/store";
 import { cleanText } from "@/lib/sanitize";
+import type { Movie } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,29 +13,29 @@ export async function PATCH(request: Request, { params }: Context) {
 
   try {
     const body = await request.json();
-    const patch: { watched?: boolean; watchedAt?: string | null; note?: string | null } = {};
+    let movie: Movie | null = null;
 
     if (typeof body?.watched === "boolean") {
-      patch.watched = body.watched;
-      patch.watchedAt = body.watched ? new Date().toISOString() : null;
-    }
-    if (typeof body?.note === "string") {
-      patch.note = cleanText(body.note, 300) || null;
-    }
-
-    if (Object.keys(patch).length === 0) {
+      movie = await setWatched(id, body.watched);
+    } else if (typeof body?.seasonsWatched === "number") {
+      movie = await setSeasonsWatched(id, body.seasonsWatched);
+    } else if (typeof body?.note === "string") {
+      movie = await updateMovie(id, { note: cleanText(body.note, 300) || null });
+    } else {
       return NextResponse.json({ error: "Nothing to change." }, { status: 400 });
     }
 
-    const movie = await updateMovie(id, patch);
     if (!movie) {
-      return NextResponse.json({ error: "That film is not on the shelf." }, { status: 404 });
+      return NextResponse.json(
+        { error: "That title is not on the shelf, or does not track seasons." },
+        { status: 404 },
+      );
     }
 
     return NextResponse.json({ movie });
   } catch (error) {
-    console.error("[movieclub] could not update the film", error);
-    return NextResponse.json({ error: "That film would not budge." }, { status: 500 });
+    console.error("[movieclub] could not update the title", error);
+    return NextResponse.json({ error: "That title would not budge." }, { status: 500 });
   }
 }
 
@@ -44,11 +45,11 @@ export async function DELETE(_request: Request, { params }: Context) {
   try {
     const removed = await deleteMovie(id);
     if (!removed) {
-      return NextResponse.json({ error: "That film is not on the shelf." }, { status: 404 });
+      return NextResponse.json({ error: "That title is not on the shelf." }, { status: 404 });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[movieclub] could not remove the film", error);
-    return NextResponse.json({ error: "That film is stuck to the shelf." }, { status: 500 });
+    console.error("[movieclub] could not remove the title", error);
+    return NextResponse.json({ error: "That title is stuck to the shelf." }, { status: 500 });
   }
 }

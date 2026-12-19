@@ -1,21 +1,27 @@
 # Malu's Movieclub
 
-A very small film club with a very large sofa. Malu picks the films, Daniel watches them,
+A very small film club with a very large sofa. Malu picks the films and TV series, Daniel watches them,
 and **Bongo** (terrier) and **Freud** (cat) keep score from the armchair. **Minos** (black dog)
 is asleep, but he notices eventually.
 
 Built with Next.js (App Router) + TypeScript, styled by hand with warm paper, sunlit gradients,
-letterpress texture and the friendliest serif available. Films get their posters from Wikipedia,
-so there is no API key, no image CDN and nothing to renew.
+letterpress texture and the friendliest serif available. Films and series get their artwork from
+Wikipedia, so there is no API key, no image CDN and nothing to renew.
 
 ---
 
 ## What it does
 
-- **Search any film and add it** — results show the real poster, year and director.
-- **The shelf** — a filterable poster grid (Everything / To watch / Watched / Malu's picks), with
-  optional handwritten notes from whoever added the film.
-- **Daniel's watch log** — one click marks a film watched (and un-marks it again if he lied).
+- **Search any film or TV series and add it** — results show the real poster, year, and the
+director (films) or creator (series). Series are marked with a small “TV series” badge on the shelf,
+  and show how many seasons they have when Wikipedia knows it.
+- **Add it by hand** — if a title is not on Wikipedia, or has no image, type it in yourself. An image
+  link is optional.
+- **The shelf** — a filterable poster grid (All / Films / Series, plus Everything / To watch / Watched /
+  Malu's picks), with optional handwritten notes that can be added or edited after the fact.
+- **Daniel's watch log** — one click marks a film watched (and un-marks it again if he lied). For a
+  series with a known season count, each click logs one season (“Watch season 2”), and the show counts
+  as watched once every season is done. Undo a season with one click.
 - **The happiness meter** — 0–100%, calculated only from *Malu's picks* that Daniel has watched.
   Bongo and Freud change expression, dialogue, paw rating, floating hearts and glow as the number
   rises; at 100% the house is officially happy and both pets get a small celebration. Minos wakes up.
@@ -83,7 +89,7 @@ npx vercel --prod
 ## How the happiness number works
 
 ```
-happiness = watched films that Malu recommended / all films Malu recommended × 100
+happiness = watched films and series that Malu recommended / all titles Malu recommended × 100
 ```
 
 Films Daniel adds himself never move the meter — that is the whole joke. With no picks yet the
@@ -97,8 +103,8 @@ meter reads 0% and the pets are pointedly unimpressed.
 | `components/ClubApp.tsx` | Client state: add / watch / remove, toasts, viewer switch |
 | `components/MoodBoard.tsx` | The happiness meter and the three pet cards |
 | `components/AddFilm.tsx` | Search, poster preview, note and “Malu recommends” |
-| `components/Shelf.tsx` | Filterable poster grid |
-| `lib/wikipedia.ts` | Keyless film + poster search |
+| `components/Shelf.tsx` | Filterable poster grid, season progress and note editing |
+| `lib/wikipedia.ts` | Keyless film, series and poster search |
 | `lib/store.ts` | MongoDB when configured, local JSON otherwise |
 | `lib/mood.ts` | Happiness bands and all the pets' dialogue |
 | `public/art/` | The illustration crops used across the page |

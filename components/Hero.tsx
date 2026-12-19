@@ -21,13 +21,14 @@ export function Hero() {
         </svg>
 
         <p className="lede">
-          Malu picks the films. Daniel watches them. <strong>Bongo and Freud</strong> keep score from the
-          armchair, and they are not subtle about it. Add anything to the shelf — the poster comes with it.
+          Malu picks the films and series. Daniel watches them. <strong>Bongo and Freud</strong> keep score
+          from the armchair, and they are not subtle about it. Add anything to the shelf — the poster comes
+          with it.
         </p>
 
         <div className="cta-row">
           <a className="btn btn-solid" href="#add">
-            Add a film
+            Add a film or series
           </a>
           <a className="btn btn-ghost" href="#shelf">
             Browse the shelf

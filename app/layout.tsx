@@ -26,11 +26,11 @@ const hand = Caveat({
 export const metadata: Metadata = {
   title: "Malu's Movieclub",
   description:
-    "Malu picks the films, Daniel watches them, and Bongo and Freud keep score. A very small film club with a very large sofa.",
+    "Malu picks the films and series, Daniel watches them, and Bongo and Freud keep score. A very small film club with a very large sofa.",
   openGraph: {
     title: "Malu's Movieclub",
     description:
-      "Malu picks the films. Daniel watches them. Bongo and Freud keep score.",
+      "Malu picks the films and series. Daniel watches them. Bongo and Freud keep score.",
     type: "website",
   },
 };

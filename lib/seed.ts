@@ -8,6 +8,10 @@ export function seedMovies(): Movie[] {
   return [
     {
       id: "seed-spirited-away",
+      kind: "movie",
+      seasonCount: null,
+      episodeCount: null,
+      seasonsWatched: 0,
       title: "Spirited Away",
       year: "2001",
       poster: "https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png",
@@ -24,6 +28,10 @@ export function seedMovies(): Movie[] {
     },
     {
       id: "seed-in-the-mood-for-love",
+      kind: "movie",
+      seasonCount: null,
+      episodeCount: null,
+      seasonsWatched: 0,
       title: "In the Mood for Love",
       year: "2000",
       poster: "https://upload.wikimedia.org/wikipedia/en/4/45/In_the_Mood_for_Love_movie.jpg",
@@ -40,6 +48,10 @@ export function seedMovies(): Movie[] {
     },
     {
       id: "seed-amelie",
+      kind: "movie",
+      seasonCount: null,
+      episodeCount: null,
+      seasonsWatched: 0,
       title: "Amélie",
       year: "2001",
       poster: "https://upload.wikimedia.org/wikipedia/en/5/53/Amelie_poster.jpg",
@@ -56,6 +68,10 @@ export function seedMovies(): Movie[] {
     },
     {
       id: "seed-grand-budapest",
+      kind: "movie",
+      seasonCount: null,
+      episodeCount: null,
+      seasonsWatched: 0,
       title: "The Grand Budapest Hotel",
       year: "2014",
       poster: "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Grand_Budapest_Hotel.png",

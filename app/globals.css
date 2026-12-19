@@ -834,6 +834,93 @@ button {
   align-items: start;
 }
 
+/* ------------------------- add by hand ------------------------- */
+
+.manual {
+  margin-top: 0.9rem;
+}
+
+.manual-toggle {
+  border: 1px dashed rgba(207, 154, 68, 0.75);
+  background: rgba(255, 251, 242, 0.6);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.manual-toggle:hover {
+  border-color: var(--persimmon);
+  color: var(--persimmon);
+  background: rgba(189, 90, 52, 0.07);
+}
+
+.manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(207, 154, 68, 0.75);
+  background: rgba(255, 251, 242, 0.8);
+}
+
+.manual-title {
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 0.8rem;
+}
+
+.manual-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.manual-field .field-label {
+  margin-bottom: 0.2rem;
+}
+
+.manual-wide {
+  grid-column: 1 / -1;
+}
+
+.manual-form input,
+.manual-form select {
+  width: 100%;
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.5rem 0.65rem;
+  color: var(--ink);
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  outline: 0;
+}
+
+.manual-form input:focus,
+.manual-form select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgba(207, 154, 68, 0.16);
+}
+
+.manual-actions {
+  margin-top: 0;
+}
+
+.btn-small {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.76rem;
+}
+
 .search-field {
   display: flex;
   align-items: center;
@@ -918,6 +1005,11 @@ button {
   box-shadow: 0 4px 8px -6px rgba(78, 50, 20, 0.8);
 }
 
+/* Series artwork is often a wide title card; show all of it instead of cropping. */
+.result[data-kind="series"] img {
+  object-fit: contain;
+}
+
 .result-title {
   font-weight: 600;
   font-size: 0.92rem;
@@ -957,6 +1049,15 @@ button {
   border-radius: 5px;
   border: 3px solid #fffaf0;
   box-shadow: 0 10px 18px -14px rgba(78, 50, 20, 0.9);
+}
+
+.chosen[data-kind="series"] img {
+  object-fit: contain;
+  background: #e7d5b4;
+}
+
+.chosen[data-no-poster="true"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .chosen h4 {
@@ -1070,6 +1171,17 @@ button {
   gap: 0.45rem;
 }
 
+.shelf-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+
+.shelf-controls .chips {
+  justify-content: flex-end;
+}
+
 .chip {
   border: 1px solid var(--line);
   background: rgba(255, 250, 239, 0.6);
@@ -1132,6 +1244,10 @@ button {
   transition: filter 0.5s ease, transform 0.6s ease;
 }
 
+.movie[data-kind="series"] .poster img {
+  object-fit: contain;
+}
+
 .movie[data-watched="true"] .poster img {
   filter: saturate(0.82) brightness(0.98);
 }
@@ -1179,6 +1295,13 @@ button {
   letter-spacing: 0.02em;
 }
 
+.movie-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
 .malu-badge {
   display: inline-flex;
   align-items: center;
@@ -1193,6 +1316,47 @@ button {
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.movie-badges .malu-badge {
+  margin-top: 0;
+}
+
+.kind-badge {
+  padding: 0.16rem 0.55rem;
+  background: rgba(189, 90, 52, 0.1);
+  border-color: rgba(189, 90, 52, 0.32);
+  color: var(--persimmon);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.season-status {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--teal);
+}
+
+.note-edit {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.note-input-small {
+  min-height: 64px;
+  font-family: var(--hand);
+  font-size: 1rem;
+}
+
+.note-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .movie-note {
@@ -1550,5 +1714,21 @@ button {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .shelf-controls {
+    align-items: flex-start;
+  }
+
+  .shelf-controls .chips {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .manual-grid {
+    grid-template-columns: 1fr;
   }
 }

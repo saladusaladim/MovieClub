@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import type { FilmHit, NewMovieInput, Viewer } from "@/lib/types";
+import type { FilmHit, Kind, NewMovieInput, Viewer } from "@/lib/types";
 import { CheckIcon, SearchIcon } from "./icons";
 
 type AddFilmProps = {
@@ -17,6 +17,24 @@ const VIEWER_NAMES: Record<Viewer, string> = {
   guest: "A friend",
 };
 
+const KIND_LABELS: Record<Kind, string> = {
+  movie: "film",
+  series: "TV series",
+};
+
+function seasonText(seasonCount: number | null): string | null {
+  if (!seasonCount || seasonCount <= 0) return null;
+  return `${seasonCount} ${seasonCount === 1 ? "season" : "seasons"}`;
+}
+
+function metaLine(hit: FilmHit): string {
+  return (
+    [hit.year, hit.kind === "series" ? KIND_LABELS.series : null, seasonText(hit.seasonCount), hit.director]
+      .filter(Boolean)
+      .join(" · ") || KIND_LABELS[hit.kind]
+  );
+}
+
 export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<FilmHit[]>([]);
@@ -24,6 +42,14 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
   const [chosen, setChosen] = useState<FilmHit | null>(null);
   const [note, setNote] = useState("");
   const [recommend, setRecommend] = useState(viewer === "malu");
+
+  const [manual, setManual] = useState(false);
+  const [manualKind, setManualKind] = useState<Kind>("movie");
+  const [manualTitle, setManualTitle] = useState("");
+  const [manualYear, setManualYear] = useState("");
+  const [manualMaker, setManualMaker] = useState("");
+  const [manualPoster, setManualPoster] = useState("");
+  const [manualError, setManualError] = useState("");
 
   useEffect(() => {
     setRecommend(viewer === "malu");
@@ -68,6 +94,57 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
     setNote("");
     setResults([]);
     setQuery("");
+    setManual(false);
+  }
+
+  function openManual() {
+    setManualTitle(query.trim());
+    setManualYear("");
+    setManualMaker("");
+    setManualPoster("");
+    setManualError("");
+    setManual(true);
+    setQuery("");
+    setResults([]);
+    setStatus("idle");
+  }
+
+  function submitManual(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = manualTitle.trim();
+    if (!title) {
+      setManualError("The title cannot be empty.");
+      return;
+    }
+    const year = manualYear.trim();
+    if (year && !/^(1[89]\d{2}|20\d{2})$/.test(year)) {
+      setManualError("The year needs four digits, like 2008.");
+      return;
+    }
+    const posterRaw = manualPoster.trim();
+    if (posterRaw && !/^https?:\/\/\S+$/i.test(posterRaw)) {
+      setManualError("The image link must start with http:// or https://.");
+      return;
+    }
+
+    setManualError("");
+    setChosen({
+      kind: manualKind,
+      title: title.slice(0, 160),
+      year: year || null,
+      poster: posterRaw || null,
+      director: manualMaker.trim().slice(0, 120) || null,
+      blurb: null,
+      link: null,
+      seasonCount: null,
+      episodeCount: null,
+    });
+    setNote("");
+    setManual(false);
+    setManualTitle("");
+    setManualYear("");
+    setManualMaker("");
+    setManualPoster("");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -75,12 +152,15 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
     if (!chosen) return;
 
     const added = await onAdd({
+      kind: chosen.kind,
       title: chosen.title,
       year: chosen.year,
       poster: chosen.poster,
       director: chosen.director,
       blurb: chosen.blurb,
       link: chosen.link,
+      seasonCount: chosen.seasonCount,
+      episodeCount: chosen.episodeCount,
       recommendedByMalu: recommend,
       addedBy: VIEWER_NAMES[viewer],
       note: note.trim() || null,
@@ -94,16 +174,19 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
     }
   }
 
+  const trimmedQuery = query.trim();
+  const noResults = status === "idle" && trimmedQuery.length >= 2 && results.length === 0;
+
   return (
     <section className="section shell" id="add">
       <div className="section-head">
         <div>
           <p className="kicker">the front desk</p>
-          <h2 className="section-title">Put a film on the shelf</h2>
+          <h2 className="section-title">Put a film or series on the shelf</h2>
         </div>
         <p className="section-note">
-          Type a title and we&rsquo;ll fetch the poster with it. Whoever adds it can leave a note — that is
-          usually where the argument starts.
+          Type a title and we&rsquo;ll fetch the poster with it. Films and TV series both live here. Whoever
+          adds it can leave a note — that is usually where the argument starts.
         </p>
       </div>
 
@@ -111,7 +194,7 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
         <div className="add-grid">
           <div>
             <label className="field-label" htmlFor="film-search">
-              search any film
+              search films and series
             </label>
             <div className="search-field">
               <SearchIcon />
@@ -119,7 +202,7 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
                 id="film-search"
                 type="search"
                 autoComplete="off"
-                placeholder="Spirited Away, Amélie, Chungking Express…"
+                placeholder="Spirited Away, Breaking Bad, Amélie…"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -138,15 +221,20 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
 
             {status === "error" && (
               <p className="hint" style={{ color: "var(--persimmon)" }}>
-                The film index is having a lie-down. Try that search again in a moment.
+                The film and series index is having a lie-down. Try that search again in a moment.
               </p>
             )}
 
             {results.length > 0 && (
               <ul className="results" aria-label="Search results">
                 {results.map((film) => (
-                  <li key={`${film.title}-${film.year ?? "?"}`}>
-                    <button type="button" className="result" onClick={() => pick(film)}>
+                  <li key={`${film.kind}-${film.title}-${film.year ?? "?"}`}>
+                    <button
+                      type="button"
+                      className="result"
+                      data-kind={film.kind}
+                      onClick={() => pick(film)}
+                    >
                       {film.poster ? (
                         <img src={film.poster} alt="" loading="lazy" referrerPolicy="no-referrer" />
                       ) : (
@@ -154,9 +242,7 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
                       )}
                       <span>
                         <span className="result-title">{film.title}</span>
-                        <span className="result-meta">
-                          {[film.year, film.director].filter(Boolean).join(" · ") || "film"}
-                        </span>
+                        <span className="result-meta">{metaLine(film)}</span>
                       </span>
                       <span className="result-add">pick</span>
                     </button>
@@ -164,18 +250,115 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
                 ))}
               </ul>
             )}
+
+            {noResults && (
+              <p className="hint">
+                Nothing found for &ldquo;{trimmedQuery}&rdquo;. You can add it by hand instead.
+              </p>
+            )}
+
+            <div className="manual">
+              {!manual ? (
+                <button type="button" className="manual-toggle" onClick={openManual}>
+                  Not on Wikipedia, or no poster? Add it by hand
+                </button>
+              ) : (
+                <form className="manual-form" onSubmit={submitManual}>
+                  <p className="manual-title">Add it by hand</p>
+                  <div className="manual-grid">
+                    <label className="manual-field">
+                      <span className="field-label">type</span>
+                      <select
+                        value={manualKind}
+                        onChange={(event) => setManualKind(event.target.value === "series" ? "series" : "movie")}
+                      >
+                        <option value="movie">Film</option>
+                        <option value="series">TV series</option>
+                      </select>
+                    </label>
+                    <label className="manual-field">
+                      <span className="field-label">title</span>
+                      <input
+                        type="text"
+                        maxLength={160}
+                        placeholder="Title"
+                        value={manualTitle}
+                        onChange={(event) => setManualTitle(event.target.value)}
+                      />
+                    </label>
+                    <label className="manual-field">
+                      <span className="field-label">year</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        placeholder="2008"
+                        value={manualYear}
+                        onChange={(event) => setManualYear(event.target.value)}
+                      />
+                    </label>
+                    <label className="manual-field">
+                      <span className="field-label">{manualKind === "series" ? "created by" : "directed by"}</span>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        placeholder="Name"
+                        value={manualMaker}
+                        onChange={(event) => setManualMaker(event.target.value)}
+                      />
+                    </label>
+                    <label className="manual-field manual-wide">
+                      <span className="field-label">image link (optional)</span>
+                      <input
+                        type="url"
+                        inputMode="url"
+                        placeholder="https://…"
+                        value={manualPoster}
+                        onChange={(event) => setManualPoster(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  {manualError && (
+                    <p className="hint" style={{ color: "var(--persimmon)" }}>
+                      {manualError}
+                    </p>
+                  )}
+                  <div className="cta-row manual-actions">
+                    <button type="submit" className="btn btn-solid btn-small">
+                      Use this title
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-quiet btn-small"
+                      onClick={() => {
+                        setManual(false);
+                        setManualError("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
 
           {chosen ? (
             <form className="add-form" onSubmit={handleSubmit}>
-              <div className="chosen">
+              <div
+                className="chosen"
+                data-kind={chosen.kind}
+                data-no-poster={chosen.poster ? undefined : "true"}
+              >
                 {chosen.poster && (
-                  <img src={chosen.poster} alt={`Poster for ${chosen.title}`} referrerPolicy="no-referrer" />
+                  <img src={chosen.poster} alt={`Cover art for ${chosen.title}`} referrerPolicy="no-referrer" />
                 )}
                 <div>
                   <h4>{chosen.title}</h4>
                   <p className="chosen-meta">
-                    {[chosen.year, chosen.director].filter(Boolean).join(" · ") || "An unspecified film"}
+                    {[chosen.year, KIND_LABELS[chosen.kind], seasonText(chosen.seasonCount), chosen.director]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                   {chosen.blurb && <p className="chosen-blurb">{chosen.blurb}</p>}
                 </div>
@@ -230,12 +413,12 @@ export function AddFilm({ viewer, storage, busy, onAdd }: AddFilmProps) {
             <div className="empty-note">
               <span className="hand">The shelf is patient.</span>
               <p>
-                Search on the left and pick a poster. It lands on the shelf with its year, its director and
-                whatever you scribble in the note.
+                Search on the left and pick a film or a TV series. It lands on the shelf with its year, its
+                director or creator, and whatever you scribble in the note.
               </p>
               <p className="hint" style={{ marginTop: "auto" }}>
                 {storage === "atlas"
-                  ? "Shared shelf — everyone who opens this page sees the same films."
+                  ? "Shared shelf — everyone who opens this page sees the same shelf."
                   : "Local shelf — this list lives on this machine only. Add MONGODB_URI (see README) so Malu and Daniel share one list."}
               </p>
             </div>

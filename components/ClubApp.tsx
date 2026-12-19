@@ -66,7 +66,7 @@ export function ClubApp({
       );
       return true;
     } catch {
-      notify("That film slipped off the shelf", "The shelf is being difficult. Give it another go in a moment.");
+      notify("That title slipped off the shelf", "The shelf is being difficult. Give it another go in a moment.");
       return false;
     } finally {
       setAdding(false);
@@ -113,6 +113,90 @@ export function ClubApp({
     }
   }
 
+  async function handleSetSeasonsWatched(movie: Movie, nextSeasons: number) {
+    const total = movie.seasonCount ?? 0;
+    if (total <= 0) return;
+    const clamped = Math.max(0, Math.min(total, Math.trunc(nextSeasons)));
+    const nextWatched = clamped >= total;
+    const previous = movie.seasonsWatched ?? 0;
+
+    const optimistic = movies.map((item) =>
+      item.id === movie.id
+        ? {
+            ...item,
+            seasonsWatched: clamped,
+            watched: nextWatched,
+            watchedAt: nextWatched ? (item.watchedAt ?? new Date().toISOString()) : null,
+          }
+        : item,
+    );
+    const percent = clubStats(optimistic).percent;
+
+    setMovies(optimistic);
+    setBusyId(movie.id);
+
+    try {
+      const response = await fetch(`/api/movies/${movie.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seasonsWatched: clamped }),
+      });
+      if (!response.ok) throw new Error("update failed");
+
+      const data = (await response.json()) as { movie: Movie };
+      setMovies((current) => current.map((item) => (item.id === movie.id ? data.movie : item)));
+
+      if (clamped > previous) {
+        if (nextWatched) {
+          const message = watchToast(percent, movie.title);
+          notify(message.title, message.text);
+        } else {
+          notify(
+            `Logged: season ${clamped} of ${movie.title}`,
+            `${clamped} of ${total} seasons watched. The pets are ${percent}% happy with Daniel's progress.`,
+          );
+        }
+      } else if (clamped < previous) {
+        notify(
+          "Season undone",
+          clamped === 0
+            ? `${movie.title} is back at the start. Freud watched you do it.`
+            : `${movie.title} is back to ${clamped} of ${total} seasons watched.`,
+        );
+      }
+    } catch {
+      setMovies(movies);
+      notify("That didn't stick", "The shelf is being difficult. Try once more.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSaveNote(movie: Movie, note: string | null): Promise<boolean> {
+    setBusyId(movie.id);
+    try {
+      const response = await fetch(`/api/movies/${movie.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: note ?? "" }),
+      });
+      if (!response.ok) throw new Error("note update failed");
+
+      const data = (await response.json()) as { movie: Movie };
+      setMovies((current) => current.map((item) => (item.id === movie.id ? data.movie : item)));
+      notify(
+        note ? "Note saved" : "Note removed",
+        note ? `“${note}” — pinned to ${movie.title}.` : `The note on ${movie.title} is gone.`,
+      );
+      return true;
+    } catch {
+      notify("The note would not save", "The shelf is being difficult. Try once more.");
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleRemove(movie: Movie) {
     setMovies((current) => current.filter((item) => item.id !== movie.id));
     setBusyId(movie.id);
@@ -123,7 +207,7 @@ export function ClubApp({
       notify(`${movie.title} is off the shelf`, "The pets will not comment on this. Out loud, anyway.");
     } catch {
       setMovies(movies);
-      notify("That film is stuck to the shelf", "It would not come off. Try again in a moment.");
+      notify("That title is stuck to the shelf", "It would not come off. Try again in a moment.");
     } finally {
       setBusyId(null);
     }
@@ -168,6 +252,8 @@ export function ClubApp({
           movies={movies}
           busyId={busyId}
           onToggleWatched={handleToggleWatched}
+          onSetSeasonsWatched={handleSetSeasonsWatched}
+          onSaveNote={handleSaveNote}
           onRemove={handleRemove}
         />
       </main>
@@ -182,7 +268,7 @@ export function ClubApp({
           </div>
           <div style={{ textAlign: "right" }}>
             <p className="footer-meta">
-              {stats.total} films · {stats.watched} watched · {stats.percent}% happy pets
+              {stats.total} on the shelf · {stats.watched} watched · {stats.percent}% happy pets
             </p>
             <p className="footer-meta" style={{ marginTop: "0.3rem" }}>
               posters via wikipedia

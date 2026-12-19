@@ -30,7 +30,7 @@ export function Header({ viewer, onViewerChange }: HeaderProps) {
 
         <nav className="nav" aria-label="Sections">
           <a href="#pets">The pets</a>
-          <a href="#add">Add a film</a>
+          <a href="#add">Add a film or series</a>
           <a href="#shelf">The shelf</a>
         </nav>
 
